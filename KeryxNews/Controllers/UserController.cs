@@ -42,4 +42,19 @@ public class UserController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+    
+    [HttpGet("{id}/comments")]
+    public async Task<IActionResult> GetCommentsByUserId([FromRoute] Guid id, CancellationToken ct)
+    {
+        try
+        {
+            var comments = await _userService.GetUserCommentsById(id, ct);
+
+            return Ok(comments);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

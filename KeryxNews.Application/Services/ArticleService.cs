@@ -1,3 +1,4 @@
+using KeryxNews.Application.Dtos;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
 using KeryxNews.Dtos;
@@ -8,13 +9,15 @@ public class ArticleService
 {
     private readonly IArticleRepository _articleRepository;
     private readonly ICommentRepository _commentRepository;
+    private readonly IUserRepository _userRepository;
     private readonly ICurrentUserService _currentUserService;
 
-    public ArticleService(IArticleRepository articleRepository, ICommentRepository commentRepository, 
-        ICurrentUserService currentUserService)
+    public ArticleService(IArticleRepository articleRepository, IUserRepository userRepository,
+        ICommentRepository commentRepository, ICurrentUserService currentUserService)
     {
         _articleRepository = articleRepository;
         _commentRepository = commentRepository;
+        _userRepository = userRepository;
         _currentUserService = currentUserService;
     }
     
@@ -90,6 +93,16 @@ public class ArticleService
         
         var comments = await _commentRepository.GetByArticleIdAsync(articleId, ct);
         
+        var authorIds = comments
+            .Select(c => c.AuthorId)
+            .Distinct()
+            .ToList();
+
+        var authors = await _userRepository.GetByIdsAsync(authorIds, ct);
+        
+        var authorsMap = authors.ToDictionary(a => a.Id);
+        
+        
         return new ArticleWithCommentsDto
         {
             Id = article.Id,
@@ -98,10 +111,21 @@ public class ArticleService
             ImageUrl = article.ImageUrl,
             Views = article.Views,
             CreatedAt = article.CreatedAt,
-            Comments = comments.Select(c => new CommentDto
+            Comments = comments.Select(c =>
             {
-                Content = c.Content,
-                CreatedAt = c.CreatedAt
+                authorsMap.TryGetValue(c.AuthorId, out var author);
+
+                return new CommentDto
+                {
+                    Author = new AuthorDto
+                    {
+                        Id = author.Id,
+                        Name = author.FullName,
+                        AvatarUrl = author.AvatarUrl
+                    },
+                    Content = c.Content,
+                    CreatedAt = c.CreatedAt
+                };
             }).ToList()
         };
     }

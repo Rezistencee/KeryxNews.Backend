@@ -1,6 +1,8 @@
+using KeryxNews.Application.Dtos;
+
 namespace KeryxNews.Application;
 
-public class ArticleWithCommentsDto
+public sealed class ArticleWithCommentsDto
 {
     public Guid Id { get; set; }
     public string Title { get; set; }
@@ -14,6 +16,7 @@ public class ArticleWithCommentsDto
 
 public class CommentDto
 {
+    public AuthorDto Author { get; set; }
     public string Content { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }

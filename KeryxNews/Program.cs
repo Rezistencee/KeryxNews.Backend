@@ -30,6 +30,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 builder.Services.AddScoped<ArticleService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<CommentService>();
 
 builder.Services.AddCors(options =>
 {

@@ -46,8 +46,11 @@ public class AuthService : IAuthService
         if (appUser == null)
             return null;
 
-        var result = await _signInManager.PasswordSignInAsync(appUser, password, true, false);
-
+        var result = await _signInManager.PasswordSignInAsync(appUser, password, true, true);
+        
+        if (result.IsLockedOut)
+            throw new Exception("User is banned!");
+        
         if (!result.Succeeded)
             return null;
 
@@ -68,6 +71,9 @@ public class AuthService : IAuthService
 
         var signInResult = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, true);
 
+        if (signInResult.IsLockedOut)
+            throw new Exception("User is banned!");
+        
         if (signInResult.Succeeded)
         {
             var email = info.Principal.FindFirstValue(ClaimTypes.Email);

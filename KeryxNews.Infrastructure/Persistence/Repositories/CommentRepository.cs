@@ -55,4 +55,12 @@ public class CommentRepository : ICommentRepository
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync(ct);
     }
+    
+    public async Task<IEnumerable<Comment>> GetByUserIdAsync(Guid userId, CancellationToken ct = default)
+    {
+        return await _context.Comments
+            .Where(c => c.AuthorId == userId)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync(ct);
+    }
 }

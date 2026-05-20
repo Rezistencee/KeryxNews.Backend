@@ -36,6 +36,14 @@ public class UserRepository : IUserRepository
         return identityUser?.ToDomain();
     }
     
+    public async Task<IEnumerable<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var users = await _context.Users
+            .Where(u => ids.Contains(u.Id))
+            .ToListAsync(ct);
+
+        return users.Select(u => u.ToDomain());
+    }
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
