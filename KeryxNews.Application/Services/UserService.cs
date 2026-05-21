@@ -9,12 +9,50 @@ public class UserService
     private readonly IUserRepository _userRepository;
     private readonly IArticleRepository _articleRepository;
     private readonly ICommentRepository _commentRepository;
+    private readonly ICurrentUserService _currentUserService;
     
-    public UserService(IUserRepository userRepository, IArticleRepository articleRepository, ICommentRepository commentRepository)
+    public UserService(IUserRepository userRepository, IArticleRepository articleRepository, 
+        ICommentRepository commentRepository , ICurrentUserService currentUserService)
     {
         _userRepository = userRepository;
         _articleRepository = articleRepository;
         _commentRepository = commentRepository;
+        _currentUserService = currentUserService;
+    }
+
+    public async Task<PageResponseDto<UserDto>> GetAll(int page, int pageSize, CancellationToken ct = default)
+    {
+        var users = (await _userRepository.GetAllAsync(page, pageSize, ct)).ToList();
+
+        var userIds = users.Select(u => u.Id).ToList();
+
+        var rolesDict = await _userRepository.GetRolesForUsersAsync(userIds, ct);
+
+        var total = await _userRepository.CountAsync(ct);
+
+        var items = users.Select(u => new UserDto
+        {
+            Id = u.Id,
+            Email = u.Email,
+            FullName = u.FullName,
+            AvatarUrl = u.AvatarUrl,
+            CreatedAt = u.CreatedAt,
+            BanUntil = u.BanUntil,
+            Roles = rolesDict.TryGetValue(u.Id, out var roles)
+                ? roles
+                : new List<string>()
+        });
+
+        return new PageResponseDto<UserDto>
+        {
+            Items = items,
+            Meta = new PaginationMetaDto
+            {
+                Page = page,
+                Limit = pageSize,
+                Total = total
+            }
+        };
     }
 
     public async Task<UserWithArticlesDto> GetUserWithArticlesById(Guid id, CancellationToken ct = default)
@@ -49,5 +87,22 @@ public class UserService
         return comments
             .OrderByDescending(c => c.CreatedAt)
             .ToList();
+    }
+
+    public async Task ChangeProfile(ChangeProfileRequest request, CancellationToken ct = default)
+    {
+        var userId = _currentUserService.UserId;
+
+        if (userId == null)
+            throw new UnauthorizedAccessException();
+
+        var user = await _userRepository.GetByIdAsync(userId.Value, ct);
+
+        if (user == null)
+            throw new Exception("User not found");
+
+        user.ChangeProfile(request.FullName, request.AvatarUrl);
+
+        await _userRepository.UpdateAsync(user, ct);
     }
 }

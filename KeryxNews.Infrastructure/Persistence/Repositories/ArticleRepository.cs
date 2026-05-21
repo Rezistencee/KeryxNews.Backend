@@ -24,7 +24,7 @@ public class ArticleRepository : IArticleRepository
         CancellationToken cancellationToken = default)
     {
         return await _context.Articles
-            .Where(a => a.Status == ArticleStatus.Draft)
+            .Where(a => a.Status == ArticleStatus.Approved)
             .OrderByDescending(a => a.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -45,8 +45,7 @@ public class ArticleRepository : IArticleRepository
         if (exists == null)
             throw new Exception("Article not found");
 
-        exists.Title = article.Title;
-        exists.Content = article.Content;
+        _context.Articles.Update(article);
 
         await _context.SaveChangesAsync(cancellationToken);
     }
@@ -69,9 +68,14 @@ public class ArticleRepository : IArticleRepository
         var weekAgo = DateTime.UtcNow.AddDays(-7);
         
         return await _context.Articles
-            .Where(a => a.CreatedAt >= weekAgo)
+            .Where(a => a.CreatedAt >= weekAgo && a.Status == ArticleStatus.Approved)
             .OrderByDescending(a => a.Comments.Count)
             .Take(count)
             .ToListAsync(ct);
+    }
+
+    public async Task<int> CountAsync(CancellationToken ct = default)
+    {
+        return await _context.Articles.Where(a => a.Status == ArticleStatus.Approved).CountAsync(ct);
     }
 }

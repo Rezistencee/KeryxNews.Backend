@@ -44,6 +44,22 @@ public class UserRepository : IUserRepository
 
         return users.Select(u => u.ToDomain());
     }
+    
+    public async Task<Dictionary<Guid, List<string>>> GetRolesForUsersAsync(IEnumerable<Guid> userIds, CancellationToken ct = default)
+    {
+        var result = await _context.UserRoles
+            .Where(ur => userIds.Contains(ur.UserId))
+            .Join(_context.Roles,
+                ur => ur.RoleId,
+                r => r.Id,
+                (ur, r) => new { ur.UserId, RoleName = r.Name })
+            .ToListAsync(ct);
+
+        return result.GroupBy(x => x.UserId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => x.RoleName).ToList());
+    }
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
@@ -83,5 +99,10 @@ public class UserRepository : IUserRepository
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
         
         return targetUser?.ToDomain();
+    }
+
+    public async Task<int> CountAsync(CancellationToken ct = default)
+    {
+        return await _context.Users.CountAsync(ct);
     }
 }

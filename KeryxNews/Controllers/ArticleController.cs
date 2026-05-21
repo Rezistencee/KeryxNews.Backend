@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using KeryxNews.Application.Services;
 using KeryxNews.Application.Constants;
 using KeryxNews.Dtos;
@@ -55,6 +56,50 @@ public class ArticleController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+    
+    [HttpPost("{id}/submit")]
+    [Authorize(Roles = Roles.Author)]
+    public async Task<IActionResult> SubmitForReview([FromRoute] Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _articleService.SubmitForReview(id, ct);
+
+            return Ok(new
+            {
+                message = "Article submitted for review"
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+    
+    [HttpPost("{id}/publish")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Publish([FromRoute] Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _articleService.Publish(id, ct);
+
+            return Ok(new
+            {
+                message = "Article was published!"
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken ct)
@@ -65,6 +110,18 @@ public class ArticleController : ControllerBase
             return NotFound();
 
         return Ok(result);
+    }
+    
+    [Authorize]
+    [HttpGet("my")]
+    public async Task<IActionResult> GetMyArticles(CancellationToken ct)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        var articles = await _articleService.GetByAuthorId(userId, ct);
+
+        return Ok(articles);
     }
     
     [HttpPut("{id}")]

@@ -18,12 +18,12 @@ public class Article : BaseAuditEntity
     
     private Article() { }
 
-    public Article(Guid authorId, string title, string content)
+    public Article(Guid authorId, string title, string content, string imageUrl)
     {
         AuthorId = authorId;
         Title = title;
         Content = content;
-        ImageUrl = String.Empty;
+        ImageUrl = imageUrl;
         CreatedAt = DateTime.UtcNow;
         Views = 0;
         Status = ArticleStatus.Draft; 

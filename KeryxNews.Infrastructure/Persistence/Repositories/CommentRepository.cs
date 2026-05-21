@@ -63,4 +63,18 @@ public class CommentRepository : ICommentRepository
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync(ct);
     }
+
+    public async Task<int> CountAsync(CancellationToken ct = default)
+    {
+        return await _context.Comments.CountAsync(ct);
+    }
+
+    public async Task<Dictionary<Guid, int>> GetCommentsCountByArticleIdsAsync(IEnumerable<Guid> articleIds, CancellationToken ct = default)
+    {
+        return await _context.Comments
+            .Where(c => articleIds.Contains(c.ArticleId))
+            .GroupBy(c => c.ArticleId)
+            .Select(g => new { ArticleId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ArticleId, x => x.Count, ct);
+    }
 }

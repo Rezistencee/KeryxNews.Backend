@@ -9,14 +9,22 @@ public static class UserMapper
     {
         if (entity is null)
             throw new ArgumentNullException(nameof(entity));
+        
+        var isBanned = entity.LockoutEnd.HasValue 
+                       && entity.LockoutEnd.Value > DateTimeOffset.UtcNow;
 
-        return new User(
+        var user = new User(
             entity.Id,
             entity.Email,
             entity.FullName,
             entity.AvatarUrl,
             entity.CreatedAt
         );
+
+        user.BanUntil = entity.LockoutEnd?.UtcDateTime;
+        user.BanReason = entity.BanReason;
+
+        return user;
     }
 
     public static AppIdentityUser ToEntity(User domain)
@@ -30,7 +38,8 @@ public static class UserMapper
             Email = domain.Email,
             FullName = domain.FullName,
             AvatarUrl = domain.AvatarUrl,
-            CreatedAt = domain.CreatedAt
+            CreatedAt = domain.CreatedAt,
+            BanReason = domain.BanReason
         };
     }
 }

@@ -106,13 +106,27 @@ public class AuthController : ControllerBase
         if (user == null)
             return Unauthorized();
 
-        return Ok(new
+        return Ok(user);
+    }
+    
+    [Authorize]
+    [HttpPost("me/password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        try
         {
-            user.Id,
-            user.FullName,
-            user.Email,
-            user.AvatarUrl,
-            user.CreatedAt
-        });
+            await _authService.ChangeUserPasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
     }
 }

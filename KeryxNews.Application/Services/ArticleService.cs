@@ -21,12 +21,39 @@ public class ArticleService
         _currentUserService = currentUserService;
     }
     
-    public async Task<IEnumerable<Article>> GetAll(
+    public async Task<PageResponseDto<ArticleDto>> GetAll(
         int page = 1,
         int pageSize = 10,
         CancellationToken ct = default)
     {
-        return await _articleRepository.GetAllAsync(page, pageSize, ct);
+        var articles = await _articleRepository.GetAllAsync(page, pageSize, ct);
+        var total = await _articleRepository.CountAsync(ct);
+
+        var articleIds = articles.Select(a => a.Id).ToList();
+
+        var commentsCounts = await _commentRepository
+            .GetCommentsCountByArticleIdsAsync(articleIds, ct);
+
+        var items = articles.Select(a => new ArticleDto
+        {
+            Id = a.Id,
+            Title = a.Title,
+            Content = a.Content,
+            ImageUrl = a.ImageUrl,
+            Views = a.Views,
+            CommentsCount = commentsCounts.TryGetValue(a.Id, out var count) ? count : 0
+        }).ToList();
+
+        return new PageResponseDto<ArticleDto>
+        {
+            Items = items,
+            Meta = new PaginationMetaDto
+            {
+                Page = page,
+                Limit = pageSize,
+                Total = total
+            }
+        };
     }
 
     public async Task<Article> GetById(Guid articleId, CancellationToken ct = default)
@@ -39,6 +66,33 @@ public class ArticleService
         return article;
     }
     
+    public async Task<IEnumerable<ArticleDto>> GetByAuthorId(Guid authorId, CancellationToken ct = default)
+    {
+        var articles = await _articleRepository.GetByUserId(authorId, ct);
+
+        if (articles == null)
+            throw new Exception("Articles not found");
+        
+        var articleIds = articles.Select(a => a.Id).ToList();
+
+        var commentsCounts = await _commentRepository
+            .GetCommentsCountByArticleIdsAsync(articleIds, ct);
+
+        return articles.Select(a => new ArticleDto
+        {
+            Id = a.Id,
+            Title = a.Title,
+            Content = a.Content,
+            ImageUrl = a.ImageUrl,
+            Views = a.Views,
+
+            CommentsCount = commentsCounts.TryGetValue(a.Id, out var count) ? count : 0,
+
+            Status = a.Status.ToString(),
+            CreatedAt = a.CreatedAt
+        }).OrderByDescending(ad => ad.CreatedAt).ToList();
+    }
+    
     public async Task Add(CreateArticleRequest request, CancellationToken ct = default)
     {
         var userId = _currentUserService.UserId;
@@ -46,9 +100,33 @@ public class ArticleService
         if (userId == null)
             throw new UnauthorizedAccessException();
     
-        var article = new Article(userId.Value, request.Title, request.Content);
+        var article = new Article(userId.Value, request.Title, request.Content, request.ImageUrl);
     
         await _articleRepository.AddAsync(article, ct);
+    }
+    
+    public async Task SubmitForReview(Guid id, CancellationToken ct = default)
+    {
+        var article = await _articleRepository.GetByIdAsync(id, ct);
+
+        if (article == null)
+            throw new Exception("Article not found");
+
+        article.SubmitForReview();
+
+        await _articleRepository.UpdateAsync(article, ct);
+    }
+    
+    public async Task Publish(Guid id, CancellationToken ct = default)
+    {
+        var article = await _articleRepository.GetByIdAsync(id, ct);
+
+        if (article == null)
+            throw new Exception("Article not found");
+
+        article.Approve();
+
+        await _articleRepository.UpdateAsync(article, ct);
     }
     
     public async Task<Article> Update(Guid id, UpdateArticleRequest request, CancellationToken ct = default)

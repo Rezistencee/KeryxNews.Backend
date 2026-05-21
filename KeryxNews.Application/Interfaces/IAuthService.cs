@@ -9,5 +9,6 @@ public interface IAuthService
     Task<Guid?> LoginAsync(string email, string password);
     Task<User> GetUserByIdAsync(Guid id);
     Task<Guid?> GetUserByEmailAsync(string email);
+    Task ChangeUserPasswordAsync(Guid userId, string currentPassword, string newPassword);
     Task LogoutAsync();
 }

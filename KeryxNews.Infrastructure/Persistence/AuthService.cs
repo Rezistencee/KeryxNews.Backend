@@ -2,6 +2,7 @@ using System.Security.Claims;
 using KeryxNews.Application.Constants;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
+using KeryxNews.Infrastructure.Persistence.Mappers;
 using KeryxNews.Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ public class AuthService : IAuthService
         if (appUser == null) 
             return null;
 
-        return new User(appUser.Id, appUser.Email, appUser.FullName, appUser.AvatarUrl, appUser.CreatedAt);
+        return appUser.ToDomain();
     }
 
     public async Task<Guid?> GetUserByEmailAsync(string email)
@@ -56,7 +57,22 @@ public class AuthService : IAuthService
 
         return appUser.Id;
     }
-    
+
+    public async Task ChangeUserPasswordAsync(Guid userId, string currentPassword, string newPassword)
+    {
+        var appUser = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (appUser == null)
+            throw new Exception("User is not found!");
+
+        var result = await _userManager.ChangePasswordAsync(appUser, currentPassword, newPassword);
+        
+        if (!result.Succeeded)
+            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+        
+        await _userManager.UpdateSecurityStampAsync(appUser);
+    }
+
     public async Task LogoutAsync()
     {
         await _signInManager.SignOutAsync();

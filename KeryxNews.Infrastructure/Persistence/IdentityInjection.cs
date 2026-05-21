@@ -43,6 +43,11 @@ public static class IdentityInjection
                 return Task.CompletedTask;
             };
         });
+        
+        services.Configure<SecurityStampValidatorOptions>(options =>
+        {
+            options.ValidationInterval = TimeSpan.FromMinutes(5);
+        });
 
         services
             .AddAuthentication(options =>
