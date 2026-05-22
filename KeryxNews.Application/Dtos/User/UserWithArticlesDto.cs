@@ -1,6 +1,4 @@
-using KeryxNews.Domain.Entities;
-
-namespace KeryxNews.Application.Dtos;
+namespace KeryxNews.Application.Dtos.User;
 
 public class UserWithArticlesDto
 {
@@ -10,5 +8,5 @@ public class UserWithArticlesDto
     public string AvatarUrl { get; set; }
     public DateTime CreatedAt { get; set; }
 
-    public List<Article> Articles { get; set; } = new();
+    public List<Domain.Entities.Article> Articles { get; set; } = new();
 }

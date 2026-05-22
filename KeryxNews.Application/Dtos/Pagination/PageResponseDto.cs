@@ -1,4 +1,4 @@
-namespace KeryxNews.Application.Dtos;
+namespace KeryxNews.Application.Dtos.Pagination;
 
 public sealed class PageResponseDto<T>
 {

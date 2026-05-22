@@ -1,7 +1,8 @@
-using KeryxNews.Application.Dtos;
+using KeryxNews.Application.Dtos.Article;
+using KeryxNews.Application.Dtos.Pagination;
+using KeryxNews.Application.Dtos.User;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
-using KeryxNews.Dtos;
 
 namespace KeryxNews.Application.Services;
 
@@ -92,6 +93,41 @@ public class ArticleService
             CreatedAt = a.CreatedAt
         }).OrderByDescending(ad => ad.CreatedAt).ToList();
     }
+
+    public async Task<IEnumerable<PendingArticleDto>> GetPendingArticles(CancellationToken ct = default)
+    {
+        var pendingArticles = await _articleRepository.GetPendingAsync(ct);
+        
+        var authorIds = pendingArticles
+            .Select(a => a.AuthorId)
+            .Distinct()
+            .ToList();
+
+        var authors = await _userRepository.GetByIdsAsync(authorIds, ct);
+        
+        var authorsMap = authors.ToDictionary(a => a.Id);
+        
+        return pendingArticles.Select(article =>
+        {
+            authorsMap.TryGetValue(article.AuthorId, out var author);
+
+            return new PendingArticleDto
+            {
+                Id = article.Id,
+                Title = article.Title,
+                Content = article.Content,
+                ImageUrl = article.ImageUrl,
+                CreatedAt = article.CreatedAt,
+
+                Author = new AuthorDto
+                    {
+                        Id = author.Id,
+                        Name = author.FullName,
+                        AvatarUrl = author.AvatarUrl
+                    }
+            };
+        }).OrderByDescending(a => a.CreatedAt).ToList();
+    }
     
     public async Task Add(CreateArticleRequest request, CancellationToken ct = default)
     {
@@ -143,8 +179,9 @@ public class ArticleService
 
         if (article.AuthorId != userId.Value)
             throw new Exception("No rights");
-
+        
         article.Title = request.Title;
+        article.ImageUrl = request.ImageUrl;
         article.Content = request.Content;
 
         await _articleRepository.UpdateAsync(article, ct);

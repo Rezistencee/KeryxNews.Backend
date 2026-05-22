@@ -1,3 +1,5 @@
+using KeryxNews.Domain.Enums;
+
 namespace KeryxNews.Domain.Entities;
 
 public class Article : BaseAuditEntity

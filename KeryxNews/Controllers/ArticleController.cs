@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using KeryxNews.Application.Services;
 using KeryxNews.Application.Constants;
+using KeryxNews.Application.Dtos.Article;
 using KeryxNews.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +55,25 @@ public class ArticleController : ControllerBase
         catch (Exception ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("pending")] 
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> GetPendingList(CancellationToken ct)
+    {
+        try
+        {
+            var result = await _articleService.GetPendingArticles(ct);
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
         }
     }
     

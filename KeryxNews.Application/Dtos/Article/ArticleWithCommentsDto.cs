@@ -1,4 +1,4 @@
-using KeryxNews.Application.Dtos;
+using KeryxNews.Application.Dtos.User;
 
 namespace KeryxNews.Application;
 

@@ -1,4 +1,4 @@
-using KeryxNews.Application.Dtos;
+using KeryxNews.Application.Dtos.User;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Application.Services;
 using Microsoft.AspNetCore.Authorization;

@@ -1,4 +1,4 @@
-namespace KeryxNews.Application.Dtos;
+namespace KeryxNews.Application.Dtos.User;
 
 public sealed class ChangeProfileRequest
 {

@@ -1,5 +1,6 @@
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
+using KeryxNews.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace KeryxNews.Infrastructure.Persistence.Repositories;
@@ -72,6 +73,11 @@ public class ArticleRepository : IArticleRepository
             .OrderByDescending(a => a.Comments.Count)
             .Take(count)
             .ToListAsync(ct);
+    }
+
+    public async Task<IEnumerable<Article>> GetPendingAsync(CancellationToken ct = default)
+    {
+        return await _context.Articles.Where(a => a.Status == ArticleStatus.PendingReview).ToListAsync(ct);
     }
 
     public async Task<int> CountAsync(CancellationToken ct = default)

@@ -1,5 +1,6 @@
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
+using KeryxNews.Domain.Enums;
 using KeryxNews.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

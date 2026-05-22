@@ -1,4 +1,4 @@
-namespace KeryxNews.Domain.Entities;
+namespace KeryxNews.Domain.Enums;
 
 public enum ActionType
 {

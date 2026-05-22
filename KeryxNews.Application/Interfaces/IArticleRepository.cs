@@ -6,4 +6,5 @@ public interface IArticleRepository : IRepository<Article>
 {
     Task<IEnumerable<Article>> GetByUserId(Guid userId, CancellationToken ct = default);
     public Task<IEnumerable<Article>> GetTrendingAsync(int count, CancellationToken ct = default);
+    public Task<IEnumerable<Article>> GetPendingAsync(CancellationToken ct = default);
 }

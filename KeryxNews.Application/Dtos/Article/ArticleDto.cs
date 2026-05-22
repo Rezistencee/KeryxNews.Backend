@@ -1,4 +1,4 @@
-namespace KeryxNews.Application.Dtos;
+namespace KeryxNews.Application.Dtos.Article;
 
 public sealed class ArticleDto
 {
