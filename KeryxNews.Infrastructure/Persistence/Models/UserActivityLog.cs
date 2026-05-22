@@ -1,4 +1,5 @@
 using KeryxNews.Domain.Entities;
+using KeryxNews.Domain.Enums;
 
 namespace KeryxNews.Infrastructure.Persistence.Models;
 

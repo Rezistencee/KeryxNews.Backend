@@ -2,6 +2,7 @@ using System.Security.Claims;
 using KeryxNews.Application.Constants;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
+using KeryxNews.Infrastructure.Persistence.Mappers;
 using KeryxNews.Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ public class AuthService : IAuthService
         if (appUser == null) 
             return null;
 
-        return new User(appUser.Id, appUser.Email, appUser.FullName, appUser.AvatarUrl);
+        return appUser.ToDomain();
     }
 
     public async Task<Guid?> GetUserByEmailAsync(string email)
@@ -38,7 +39,7 @@ public class AuthService : IAuthService
 
         return appUser.Id;
     }
-    
+
     public async Task<Guid?> LoginAsync(string email, string password)
     {
         var appUser = await _userManager.FindByEmailAsync(email);
@@ -46,14 +47,36 @@ public class AuthService : IAuthService
         if (appUser == null)
             return null;
 
-        var result = await _signInManager.PasswordSignInAsync(appUser, password, true, false);
-
+        var result = await _signInManager.PasswordSignInAsync(appUser, password, true, true);
+        
+        if (result.IsLockedOut)
+            throw new Exception("User is banned!");
+        
         if (!result.Succeeded)
             return null;
 
         return appUser.Id;
     }
-    
+
+    public async Task ChangeUserPasswordAsync(Guid userId, string currentPassword, string newPassword)
+    {
+        var appUser = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (appUser == null)
+            throw new Exception("User is not found!");
+
+        var result = await _userManager.ChangePasswordAsync(appUser, currentPassword, newPassword);
+        
+        if (!result.Succeeded)
+            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+        
+        await _userManager.UpdateSecurityStampAsync(appUser);
+    }
+
+    public async Task LogoutAsync()
+    {
+        await _signInManager.SignOutAsync();
+    }
     
     public async Task<Guid?> AuthenticateWithGoogleAsync()
     {
@@ -64,6 +87,9 @@ public class AuthService : IAuthService
 
         var signInResult = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, true);
 
+        if (signInResult.IsLockedOut)
+            throw new Exception("User is banned!");
+        
         if (signInResult.Succeeded)
         {
             var email = info.Principal.FindFirstValue(ClaimTypes.Email);

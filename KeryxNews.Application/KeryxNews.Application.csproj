@@ -10,4 +10,8 @@
       <ProjectReference Include="..\KeryxNews.Domain\KeryxNews.Domain.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Dtos\Comment\" />
+    </ItemGroup>
+
 </Project>

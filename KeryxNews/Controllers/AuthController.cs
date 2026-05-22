@@ -33,6 +33,18 @@ public class AuthController : ControllerBase
 
         return Ok(userId);
     }
+
+    [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        await _authService.LogoutAsync();
+
+        return Ok(new
+        {
+            message = "Logged out successfully"
+        });
+    }
     
     [HttpGet("external/google")]
     public IActionResult GoogleLogin()
@@ -94,12 +106,27 @@ public class AuthController : ControllerBase
         if (user == null)
             return Unauthorized();
 
-        return Ok(new
+        return Ok(user);
+    }
+    
+    [Authorize]
+    [HttpPost("me/password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        try
         {
-            user.Id,
-            user.FullName,
-            user.Email,
-            user.AvatarUrl
-        });
+            await _authService.ChangeUserPasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
     }
 }
