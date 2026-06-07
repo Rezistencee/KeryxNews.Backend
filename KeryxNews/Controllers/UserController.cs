@@ -91,19 +91,4 @@ public class UserController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
-
-    [Authorize(Roles = Roles.Admin)]
-    [HttpPut("{id}/roles")]
-    public async Task<IActionResult> UpdateRoles(Guid id, [FromBody] UpdateRolesRequest request)
-    {
-        try
-        {
-            await _userService.UpdateUserRoles(id, request.Roles);
-            return Ok(new { userId = id, roles = request.Roles });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-    }
 }
