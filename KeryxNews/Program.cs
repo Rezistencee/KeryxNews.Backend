@@ -1,5 +1,6 @@
 using KeryxNews.Application.Services;
 using KeryxNews.Application.Interfaces;
+using KeryxNews.Domain.Entities;
 using KeryxNews.Infrastructure.Persistence;
 using KeryxNews.Infrastructure.Persistence.Interceptors;
 using KeryxNews.Infrastructure.Persistence.Repositories;
@@ -23,14 +24,17 @@ builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserModerationService, UserModerationService>();
 
 builder.Services.AddScoped<IArticleRepository, ArticleRepository>();
 builder.Services.AddScoped<ICommentRepository, CommentRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRepository<Report>, ReportRepository>();
 
 builder.Services.AddScoped<ArticleService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<CommentService>();
+builder.Services.AddScoped<ReportService>();
 
 builder.Services.AddCors(options =>
 {

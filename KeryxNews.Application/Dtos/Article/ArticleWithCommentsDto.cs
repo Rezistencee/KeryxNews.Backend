@@ -16,6 +16,7 @@ public sealed class ArticleWithCommentsDto
 
 public class CommentDto
 {
+    public Guid Id { get; set; }
     public AuthorDto Author { get; set; }
     public string Content { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
