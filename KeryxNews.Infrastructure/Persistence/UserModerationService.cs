@@ -42,4 +42,32 @@ public class UserModerationService : IUserModerationService
 
         await _userManager.UpdateAsync(user);
     }
+    
+    public async Task UpdateRolesAsync(Guid userId, List<string> roles)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (user == null)
+            throw new Exception("User not found");
+
+        var currentRoles = await _userManager.GetRolesAsync(user);
+
+        if (currentRoles.Any())
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+
+            if (!removeResult.Succeeded)
+                throw new Exception(string.Join(", ", removeResult.Errors.Select(e => e.Description)));
+        }
+
+        if (roles.Any())
+        {
+            var addResult = await _userManager.AddToRolesAsync(user, roles);
+
+            if (!addResult.Succeeded)
+                throw new Exception(string.Join(", ", addResult.Errors.Select(e => e.Description)));
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
 }
