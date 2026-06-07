@@ -109,4 +109,9 @@ public class UserService
 
         await _userRepository.UpdateAsync(user, ct);
     }
+
+    public async Task UpdateUserRoles(Guid userId, List<string> roles)
+    {
+        await _moderationService.UpdateRolesAsync(userId, roles);
+    }
 }
