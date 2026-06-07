@@ -80,6 +80,7 @@ public class AuditInterceptor : SaveChangesInterceptor
             nameof(Article) => EntityType.Article,
             nameof(Comment) => EntityType.Comment,
             nameof(User) => EntityType.User,
+            nameof(Report) => EntityType.Report,
             _ => throw new Exception("Unknown entity type")
         };
     }

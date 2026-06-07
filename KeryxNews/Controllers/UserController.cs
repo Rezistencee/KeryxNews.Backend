@@ -1,3 +1,4 @@
+using KeryxNews.Application.Constants;
 using KeryxNews.Application.Dtos.User;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Application.Services;
@@ -84,6 +85,21 @@ public class UserController : ControllerBase
             var comments = await _userService.GetUserCommentsById(id, ct);
 
             return Ok(comments);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPut("{id}/roles")]
+    public async Task<IActionResult> UpdateRoles(Guid id, [FromBody] UpdateRolesRequest request)
+    {
+        try
+        {
+            await _userService.UpdateUserRoles(id, request.Roles);
+            return Ok(new { userId = id, roles = request.Roles });
         }
         catch (Exception ex)
         {

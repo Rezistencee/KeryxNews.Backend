@@ -12,14 +12,16 @@ public class UserService
     private readonly IArticleRepository _articleRepository;
     private readonly ICommentRepository _commentRepository;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IUserModerationService _moderationService;
     
     public UserService(IUserRepository userRepository, IArticleRepository articleRepository, 
-        ICommentRepository commentRepository , ICurrentUserService currentUserService)
+        ICommentRepository commentRepository , ICurrentUserService currentUserService, IUserModerationService moderationService)
     {
         _userRepository = userRepository;
         _articleRepository = articleRepository;
         _commentRepository = commentRepository;
         _currentUserService = currentUserService;
+        _moderationService = moderationService;
     }
 
     public async Task<PageResponseDto<UserDto>> GetAll(int page, int pageSize, CancellationToken ct = default)
@@ -106,5 +108,10 @@ public class UserService
         user.ChangeProfile(request.FullName, request.AvatarUrl);
 
         await _userRepository.UpdateAsync(user, ct);
+    }
+    
+    public async Task UpdateUserRoles(Guid userId, List<string> roles)
+    {
+        await _moderationService.UpdateRolesAsync(userId, roles);
     }
 }

@@ -20,7 +20,7 @@ public class AuthService : IAuthService
         _signInManager = signInManager;
     }
 
-    public async Task<User> GetUserByIdAsync(Guid id)
+    public async Task<User?> GetUserByIdAsync(Guid id)
     {
         var appUser = await _userManager.Users.FirstOrDefaultAsync(u => u.Id == id);
         

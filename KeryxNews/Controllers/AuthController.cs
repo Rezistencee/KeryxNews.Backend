@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using KeryxNews.Application.Constants;
+using KeryxNews.Application.Dtos;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
 using KeryxNews.Dtos;
+using KeryxNews.Infrastructure.Persistence.Mappers;
 using KeryxNews.Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,11 +18,13 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly SignInManager<AppIdentityUser> _signInManager;
+    private readonly UserManager<AppIdentityUser> _userManager;
 
-    public AuthController(IAuthService authService, SignInManager<AppIdentityUser> signInManager)
+    public AuthController(IAuthService authService, SignInManager<AppIdentityUser> signInManager , UserManager<AppIdentityUser> userManager)
     {
         _authService = authService;
         _signInManager = signInManager;
+        _userManager = userManager;
     }
 
     [HttpPost("login")]
@@ -105,8 +109,19 @@ public class AuthController : ControllerBase
 
         if (user == null)
             return Unauthorized();
-
-        return Ok(user);
+        
+        var roles = await _userManager.GetRolesAsync(user.ToEntity());
+        
+        return Ok(new UserDto
+        {
+            Id = user.Id,
+            Email = user.Email!,
+            FullName = user.FullName,
+            AvatarUrl = user.AvatarUrl,
+            CreatedAt = user.CreatedAt,
+            BanUntil = user.BanUntil,
+            Roles = roles.ToList()
+        });
     }
     
     [Authorize]

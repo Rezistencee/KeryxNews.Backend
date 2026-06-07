@@ -232,6 +232,7 @@ public class ArticleService
 
                 return new CommentDto
                 {
+                    Id = c.Id,
                     Author = new AuthorDto
                     {
                         Id = author.Id,
