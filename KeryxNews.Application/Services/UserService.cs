@@ -26,13 +26,13 @@ public class UserService
 
     public async Task<PageResponseDto<UserDto>> GetAll(int page, int pageSize, CancellationToken ct = default)
     {
-        var users = (await _userRepository.GetAllAsync(page, pageSize, ct)).ToList();
+        var users = (await _userRepository.GetAllAsync(page, pageSize, cancellationToken: ct)).ToList();
 
         var userIds = users.Select(u => u.Id).ToList();
 
         var rolesDict = await _userRepository.GetRolesForUsersAsync(userIds, ct);
 
-        var total = await _userRepository.CountAsync(ct);
+        var total = await _userRepository.CountAsync(cancellationToken: ct);
 
         var items = users.Select(u => new UserDto
         {

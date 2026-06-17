@@ -15,6 +15,8 @@ public static class PersistenceInjection
         var efSettings = configuration.GetSection("EfCore")
             .Get<EfCoreSettings>();
         
+        services.Configure<TrendingSettings>(configuration.GetSection("TrendingSettings"));
+        
         services.AddDbContext<ApiDbContext>((sp, options) =>
         {
             var interceptor = sp.GetRequiredService<AuditInterceptor>();

@@ -13,7 +13,7 @@ public class ReportRepository : IRepository<Report>
         _context = dbContext;
     }
     
-    public async Task<IEnumerable<Report>> GetAllAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Report>> GetAllAsync(int page, int pageSize, string? search = null, CancellationToken cancellationToken = default)
     {
         return await _context.Reports
             .OrderByDescending(a => a.CreatedAt)

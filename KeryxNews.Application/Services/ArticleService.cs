@@ -25,10 +25,12 @@ public class ArticleService
     public async Task<PageResponseDto<ArticleDto>> GetAll(
         int page = 1,
         int pageSize = 10,
+        string? search = null,
         CancellationToken ct = default)
     {
-        var articles = await _articleRepository.GetAllAsync(page, pageSize, ct);
-        var total = await _articleRepository.CountAsync(ct);
+        var articles = await _articleRepository.GetAllAsync(page, pageSize, search, ct);
+
+        var total = await _articleRepository.CountAsync(search, ct);
 
         var articleIds = articles.Select(a => a.Id).ToList();
 
@@ -42,7 +44,8 @@ public class ArticleService
             Content = a.Content,
             ImageUrl = a.ImageUrl,
             Views = a.Views,
-            CommentsCount = commentsCounts.TryGetValue(a.Id, out var count) ? count : 0
+            CommentsCount = commentsCounts.GetValueOrDefault(a.Id, 0),
+            CreatedAt = a.CreatedAt
         }).ToList();
 
         return new PageResponseDto<ArticleDto>
@@ -205,6 +208,9 @@ public class ArticleService
         
         if (article == null)
             return null;
+
+        article.Views += 1;
+        await _articleRepository.UpdateAsync(article, ct);
         
         var comments = await _commentRepository.GetByArticleIdAsync(articleId, ct);
         

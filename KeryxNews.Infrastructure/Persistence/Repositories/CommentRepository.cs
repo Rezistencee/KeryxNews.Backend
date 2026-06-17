@@ -21,6 +21,7 @@ public class CommentRepository : ICommentRepository
     public async Task<IEnumerable<Comment>> GetAllAsync(
         int page, 
         int pageSize, 
+        string? search = null,
         CancellationToken cancellationToken = default)
     {
         return await _context.Comments

@@ -1,17 +1,21 @@
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
 using KeryxNews.Domain.Enums;
+using KeryxNews.Infrastructure.Persistence.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace KeryxNews.Infrastructure.Persistence.Repositories;
 
 public class ArticleRepository : IArticleRepository
 {
     private readonly ApiDbContext _context;
+    private readonly TrendingSettings _settings;
     
-    public ArticleRepository(ApiDbContext dbContext)
+    public ArticleRepository(ApiDbContext dbContext, IOptions<TrendingSettings> options)
     {
         _context = dbContext;
+        _settings = options.Value;
     }
     
     public async Task<Article?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -22,10 +26,20 @@ public class ArticleRepository : IArticleRepository
     public async Task<IEnumerable<Article>> GetAllAsync(
         int page,
         int pageSize,
+        string? search = null,
         CancellationToken cancellationToken = default)
     {
-        return await _context.Articles
-            .Where(a => a.Status == ArticleStatus.Approved)
+        var query = _context.Articles
+            .Where(a => a.Status == ArticleStatus.Approved);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(a =>
+                a.Title.Contains(search) ||
+                a.Content.Contains(search));
+        }
+
+        return await query
             .OrderByDescending(a => a.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -57,31 +71,53 @@ public class ArticleRepository : IArticleRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Article>> GetByUserId(Guid userId, CancellationToken ct = default)
+    public async Task<IEnumerable<Article>> GetByUserId(Guid userId, CancellationToken cancellationToken = default)
     {
         return await _context.Articles
             .Where(a => a.AuthorId == userId)
-            .ToListAsync(ct);
+            .ToListAsync(cancellationToken);
     }
     
-    public async Task<IEnumerable<Article>> GetTrendingAsync(int count, CancellationToken ct = default)
+    public async Task<IEnumerable<Article>> GetTrendingAsync(int count, CancellationToken cancellationToken = default)
     {
-        var weekAgo = DateTime.UtcNow.AddDays(-7);
+        var weekAgo = DateTime.UtcNow.AddDays(-_settings.DaysWindow);
         
         return await _context.Articles
-            .Where(a => a.CreatedAt >= weekAgo && a.Status == ArticleStatus.Approved)
-            .OrderByDescending(a => a.Comments.Count)
+            .Where(a => a.Status == ArticleStatus.Approved &&
+                        a.CreatedAt >= weekAgo)
+            .GroupJoin(
+                _context.Comments,
+                a => a.Id,
+                c => c.ArticleId,
+                (article, comments) => new
+                {
+                    Article = article,
+                    Rating = article.Views * _settings.ViewsWeight +
+                             comments.Count() * _settings.CommentsWeight
+                })
+            .OrderByDescending(x => x.Rating)
             .Take(count)
-            .ToListAsync(ct);
+            .Select(x => x.Article)
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Article>> GetPendingAsync(CancellationToken ct = default)
+    public async Task<IEnumerable<Article>> GetPendingAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Articles.Where(a => a.Status == ArticleStatus.PendingReview).ToListAsync(ct);
+        return await _context.Articles.Where(a => a.Status == ArticleStatus.PendingReview).ToListAsync(cancellationToken);
     }
 
-    public async Task<int> CountAsync(CancellationToken ct = default)
+    public async Task<int> CountAsync(string? search = null, CancellationToken cancellationToken = default)
     {
-        return await _context.Articles.Where(a => a.Status == ArticleStatus.Approved).CountAsync(ct);
+        var query = _context.Articles
+            .Where(a => a.Status == ArticleStatus.Approved);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(a =>
+                a.Title.Contains(search) ||
+                a.Content.Contains(search));
+        }
+
+        return await query.CountAsync(cancellationToken);
     }
 }

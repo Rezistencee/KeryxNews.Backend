@@ -23,9 +23,10 @@ public class ArticleController : ControllerBase
     public async Task<IActionResult> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? search = null,
         CancellationToken ct = default)
     {
-        var list = await _articleService.GetAll(page, pageSize, ct);
+        var list = await _articleService.GetAll(page, pageSize, search, ct);
 
         return Ok(list);
     }

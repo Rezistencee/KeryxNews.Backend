@@ -8,4 +8,5 @@ public interface IUserRepository : IRepository<User>
     Task<IEnumerable<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
     Task<Dictionary<Guid, List<string>>> GetRolesForUsersAsync(IEnumerable<Guid> userIds,
         CancellationToken ct = default);
+    Task<int> CountAsync(string? search = null, CancellationToken cancellationToken = default);
 }

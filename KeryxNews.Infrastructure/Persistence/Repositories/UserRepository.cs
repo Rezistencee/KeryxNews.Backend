@@ -18,9 +18,19 @@ public class UserRepository : IUserRepository
     public async Task<IEnumerable<User>> GetAllAsync(
         int page, 
         int pageSize, 
+        string? search = null,
         CancellationToken cancellationToken = default)
         {
-            var users = await _context.Users
+            IQueryable<AppIdentityUser> query = _context.Users;
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(u =>
+                    u.FullName.Contains(search) ||
+                    u.Email.Contains(search));
+            }
+
+            var users = await query
                 .OrderByDescending(u => u.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -101,8 +111,17 @@ public class UserRepository : IUserRepository
         return targetUser?.ToDomain();
     }
 
-    public async Task<int> CountAsync(CancellationToken ct = default)
+    public async Task<int> CountAsync(string? search = null, CancellationToken ct = default)
     {
-        return await _context.Users.CountAsync(ct);
+        IQueryable<AppIdentityUser> query = _context.Users;
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(u =>
+                u.FullName.Contains(search) ||
+                u.Email.Contains(search));
+        }
+
+        return await query.CountAsync(ct);
     }
 }
