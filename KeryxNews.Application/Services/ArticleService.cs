@@ -1,6 +1,7 @@
 using KeryxNews.Application.Dtos.Article;
 using KeryxNews.Application.Dtos.Pagination;
 using KeryxNews.Application.Dtos.User;
+using KeryxNews.Application.Enums;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
 
@@ -26,9 +27,10 @@ public class ArticleService
         int page = 1,
         int pageSize = 10,
         string? search = null,
+        ArticleSortBy sortBy = ArticleSortBy.Date,
         CancellationToken ct = default)
     {
-        var articles = await _articleRepository.GetAllAsync(page, pageSize, search, ct);
+        var articles = await _articleRepository.GetAllAsync(page, pageSize, sortBy, search, ct);
 
         var total = await _articleRepository.CountAsync(search, ct);
 
@@ -164,6 +166,18 @@ public class ArticleService
             throw new Exception("Article not found");
 
         article.Approve();
+
+        await _articleRepository.UpdateAsync(article, ct);
+    }
+    
+    public async Task Reject(Guid id, CancellationToken ct = default)
+    {
+        var article = await _articleRepository.GetByIdAsync(id, ct);
+
+        if (article == null)
+            throw new Exception("Article not found");
+
+        article.Reject();
 
         await _articleRepository.UpdateAsync(article, ct);
     }

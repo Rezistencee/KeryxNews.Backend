@@ -70,6 +70,18 @@ public class UserRepository : IUserRepository
                 g => g.Key,
                 g => g.Select(x => x.RoleName).ToList());
     }
+    
+    public async Task<List<string>> GetRolesForUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        return await _context.UserRoles
+            .Where(ur => ur.UserId == userId)
+            .Join(
+                _context.Roles,
+                ur => ur.RoleId,
+                r => r.Id,
+                (ur, r) => r.Name)
+            .ToListAsync(ct);
+    }
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
@@ -87,6 +99,7 @@ public class UserRepository : IUserRepository
         targetEntity.Email = user.Email;
         targetEntity.FullName = user.FullName;
         targetEntity.AvatarUrl = user.AvatarUrl;
+        targetEntity.BanReason = user.BanReason;
 
         await _context.SaveChangesAsync(cancellationToken);
     }

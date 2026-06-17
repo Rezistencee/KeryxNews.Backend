@@ -7,6 +7,7 @@ public class UserWithArticlesDto
     public string FullName { get; set; }
     public string AvatarUrl { get; set; }
     public DateTime CreatedAt { get; set; }
+    public List<string> Roles { get; set; }
 
     public List<Domain.Entities.Article> Articles { get; set; } = new();
 }

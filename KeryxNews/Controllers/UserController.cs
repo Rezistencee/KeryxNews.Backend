@@ -2,6 +2,7 @@ using KeryxNews.Application.Constants;
 using KeryxNews.Application.Dtos.User;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Application.Services;
+using KeryxNews.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,9 +26,10 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string search = null,
         CancellationToken ct = default)
     {
-        var list = await _userService.GetAll(page, pageSize, ct);
+        var list = await _userService.GetAll(page, pageSize, search, ct);
 
         return Ok(list);
     }
@@ -41,6 +43,21 @@ public class UserController : ControllerBase
             return NotFound();
 
         return Ok(result);
+    }
+    
+    [Authorize(Roles = Roles.Admin)]
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _userService.DeleteUser(id, ct);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
     
     [Authorize]
@@ -85,6 +102,36 @@ public class UserController : ControllerBase
             var comments = await _userService.GetUserCommentsById(id, ct);
 
             return Ok(comments);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+    
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPost("{id}/ban")]
+    public async Task<IActionResult> Ban(Guid id, [FromBody] BanUserRequest request)
+    {
+        try
+        {
+            await _userService.BanUser(id, request.Reason, request.Until);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPost("{id}/unban")]
+    public async Task<IActionResult> Unban(Guid id)
+    {
+        try
+        {
+            await _userService.UnbanUser(id);
+            return Ok();
         }
         catch (Exception ex)
         {

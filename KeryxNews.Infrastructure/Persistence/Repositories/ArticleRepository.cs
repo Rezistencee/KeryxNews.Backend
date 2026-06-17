@@ -1,3 +1,4 @@
+using KeryxNews.Application.Enums;
 using KeryxNews.Application.Interfaces;
 using KeryxNews.Domain.Entities;
 using KeryxNews.Domain.Enums;
@@ -26,6 +27,7 @@ public class ArticleRepository : IArticleRepository
     public async Task<IEnumerable<Article>> GetAllAsync(
         int page,
         int pageSize,
+        ArticleSortBy sortBy,
         string? search = null,
         CancellationToken cancellationToken = default)
     {
@@ -35,12 +37,19 @@ public class ArticleRepository : IArticleRepository
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(a =>
-                a.Title.Contains(search) ||
-                a.Content.Contains(search));
+                a.Title.Contains(search));
         }
 
+        query = sortBy switch
+        {
+            ArticleSortBy.Views =>
+                query.OrderByDescending(a => a.Views),
+
+            _ =>
+                query.OrderByDescending(a => a.CreatedAt)
+        };
+
         return await query
-            .OrderByDescending(a => a.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

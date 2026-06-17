@@ -1,3 +1,4 @@
+using KeryxNews.Application.Constants;
 using KeryxNews.Application.Services;
 using KeryxNews.Dtos;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +14,15 @@ public class ReportController : ControllerBase
     public ReportController(ReportService reportService)
     {
         _reportService = reportService;
+    }
+    
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("reports")]
+    public async Task<IActionResult> GetReports(CancellationToken ct)
+    {
+        var reports = await _reportService.GetReportsAsync(ct);
+
+        return Ok(reports);
     }
     
     [Authorize]

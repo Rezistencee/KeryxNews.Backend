@@ -24,15 +24,15 @@ public class UserService
         _moderationService = moderationService;
     }
 
-    public async Task<PageResponseDto<UserDto>> GetAll(int page, int pageSize, CancellationToken ct = default)
+    public async Task<PageResponseDto<UserDto>> GetAll(int page, int pageSize, string search, CancellationToken ct = default)
     {
-        var users = (await _userRepository.GetAllAsync(page, pageSize, cancellationToken: ct)).ToList();
+        var users = (await _userRepository.GetAllAsync(page, pageSize, search, ct)).ToList();
 
         var userIds = users.Select(u => u.Id).ToList();
 
         var rolesDict = await _userRepository.GetRolesForUsersAsync(userIds, ct);
 
-        var total = await _userRepository.CountAsync(cancellationToken: ct);
+        var total = await _userRepository.CountAsync(search, ct);
 
         var items = users.Select(u => new UserDto
         {
@@ -65,7 +65,8 @@ public class UserService
         
         if(user == null)
             throw new Exception("User not found");
-
+        
+        var roles = await _userRepository.GetRolesForUserAsync(id, ct);
         var userArticles = await _articleRepository.GetByUserId(id, ct);
         
         return new UserWithArticlesDto
@@ -75,6 +76,7 @@ public class UserService
             FullName = user.FullName,
             AvatarUrl = user.AvatarUrl,
             CreatedAt = user.CreatedAt,
+            Roles = roles,
             Articles = userArticles.OrderByDescending(a => a.CreatedAt).ToList()
         };
     }
@@ -109,7 +111,27 @@ public class UserService
 
         await _userRepository.UpdateAsync(user, ct);
     }
+    
+    public async Task DeleteUser(Guid id, CancellationToken ct = default)
+    {
+        var user = await _userRepository.GetByIdAsync(id, ct);
 
+        if (user == null)
+            throw new Exception("User not found");
+
+        await _userRepository.DeleteAsync(user, ct);
+    }
+
+    public async Task BanUser(Guid id, string reason, DateTimeOffset? until)
+    {
+        await _moderationService.BanAsync(id, reason, until);
+    }
+
+    public async Task UnbanUser(Guid id)
+    {
+        await _moderationService.UnbanAsync(id);
+    }
+    
     public async Task UpdateUserRoles(Guid userId, List<string> roles)
     {
         await _moderationService.UpdateRolesAsync(userId, roles);

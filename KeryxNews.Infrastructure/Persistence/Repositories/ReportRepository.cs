@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KeryxNews.Infrastructure.Persistence.Repositories;
 
-public class ReportRepository : IRepository<Report>
+public class ReportRepository : IReportRepository
 {
     private readonly ApiDbContext _context;
     

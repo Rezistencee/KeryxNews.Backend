@@ -1,4 +1,5 @@
 using KeryxNews.Application.Interfaces;
+using KeryxNews.Infrastructure.Persistence.Mappers;
 using KeryxNews.Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 
@@ -6,10 +7,12 @@ namespace KeryxNews.Infrastructure.Persistence;
 
 public class UserModerationService : IUserModerationService
 {
+    private readonly IUserRepository _userRepository;
     private readonly UserManager<AppIdentityUser> _userManager;
 
-    public UserModerationService(UserManager<AppIdentityUser> userManager)
+    public UserModerationService(IUserRepository userRepository, UserManager<AppIdentityUser> userManager)
     {
+        _userRepository = userRepository;
         _userManager = userManager;
     }
     
@@ -26,9 +29,12 @@ public class UserModerationService : IUserModerationService
             user,
             until ?? DateTimeOffset.MaxValue
         );
+        
+        user.BanReason = reason;
 
         await _userManager.UpdateAsync(user);
         await _userManager.UpdateSecurityStampAsync(user);
+        await _userRepository.UpdateAsync(user.ToDomain());
     }
 
     public async Task UnbanAsync(Guid userId)

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using KeryxNews.Application.Services;
 using KeryxNews.Application.Constants;
 using KeryxNews.Application.Dtos.Article;
+using KeryxNews.Application.Enums;
 using KeryxNews.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,9 +25,10 @@ public class ArticleController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? search = null,
+        [FromQuery] ArticleSortBy sortBy = ArticleSortBy.Date,
         CancellationToken ct = default)
     {
-        var list = await _articleService.GetAll(page, pageSize, search, ct);
+        var list = await _articleService.GetAll(page, pageSize, search, sortBy, ct);
 
         return Ok(list);
     }
@@ -111,6 +113,28 @@ public class ArticleController : ControllerBase
             return Ok(new
             {
                 message = "Article was published!"
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+    
+    [HttpPost("{id}/reject")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Reject([FromRoute] Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _articleService.Reject(id, ct);
+
+            return Ok(new
+            {
+                message = "Article was rejected!"
             });
         }
         catch (Exception ex)

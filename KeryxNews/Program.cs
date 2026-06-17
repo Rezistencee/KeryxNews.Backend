@@ -29,7 +29,7 @@ builder.Services.AddScoped<IUserModerationService, UserModerationService>();
 builder.Services.AddScoped<IArticleRepository, ArticleRepository>();
 builder.Services.AddScoped<ICommentRepository, CommentRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IRepository<Report>, ReportRepository>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
 
 builder.Services.AddScoped<ArticleService>();
 builder.Services.AddScoped<UserService>();
